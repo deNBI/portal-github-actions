@@ -42,8 +42,12 @@ def best_vector(m) -> dict:
 
 
 def is_network_vector(m) -> bool:
+    """Remote without auth/interaction, low complexity and high impact (see vulnerability_management.md)."""
     vec = best_vector(m)
-    return vec.get("AV") == "N" and vec.get("PR") == "N" and vec.get("UI") == "N"
+    remote = vec.get("AV") == "N" and vec.get("PR") == "N" and vec.get("UI") == "N"
+    easy = vec.get("AC") == "L" and vec.get("AT", "N") == "N"
+    impact = "H" in (vec.get(k) for k in ("C", "I", "A", "VC", "VI", "VA"))
+    return remote and easy and impact
 
 
 def reason(m) -> str:
