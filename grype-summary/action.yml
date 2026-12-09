@@ -1,0 +1,47 @@
+name: 'Grype Summary'
+description: 'Triages grype JSON reports and appends them to the job summary.'
+inputs:
+  reports:
+    description: 'grype JSON file or directory with *-grype.json files'
+    required: true
+  name:
+    description: 'Heading for a single report (default: file name)'
+    required: false
+    default: ''
+  max_tier:
+    description: 'Only list findings up to this tier'
+    required: false
+    default: '2'
+  max_rows:
+    description: 'Maximum table rows per report'
+    required: false
+    default: '500'
+outputs:
+  tier:
+    description: 'Overall triage tier, e.g. "2 — Urgent"'
+    value: ${{ steps.summary.outputs.tier }}
+  tier_number:
+    description: 'Overall triage tier as number (1-4)'
+    value: ${{ steps.summary.outputs.tier_number }}
+  reason:
+    description: 'Why the top tier was reached (KEV, EPSS, Vector)'
+    value: ${{ steps.summary.outputs.reason }}
+  has_findings:
+    description: 'Whether findings in tier 1-3 exist'
+    value: ${{ steps.summary.outputs.has_findings }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Write grype summary
+      id: summary
+      shell: bash
+      env:
+        REPORTS: ${{ inputs.reports }}
+        NAME: ${{ inputs.name }}
+        MAX_TIER: ${{ inputs.max_tier }}
+        MAX_ROWS: ${{ inputs.max_rows }}
+      run: |
+        args=(--max-tier "$MAX_TIER" --max-rows "$MAX_ROWS" --summary "$GITHUB_STEP_SUMMARY" --github-output "$GITHUB_OUTPUT")
+        if [ -n "$NAME" ]; then args+=(--name "$NAME"); fi
+        python3 "$GITHUB_ACTION_PATH/grype_summary.py" "$REPORTS" "${args[@]}"
